@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEMORIX // GRIND — платины, Steam, PlayStation</title>
+<meta name="description" content="Демор (Demorix777 / Demor13777): 286 игр, 4359 часов в Steam, 19 платин. Steam и PlayStation в одном списке.">
+<meta property="og:title" content="DEMORIX // GRIND">
+<meta property="og:description" content="Платины, Steam и PlayStation одной лентой.">
+<meta property="og:image" content="assets/platinum.png">
+<link rel="icon" href="assets/platinum.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#top">
+    <img src="assets/platinum.png" alt="" class="brand-trophy">
+    <span>DEMORIX<em>//</em>GRIND</span>
+  </a>
+  <nav class="nav">
+    <a href="#lib" data-tab="all">Библиотека</a>
+    <a href="#lib" data-tab="platinum">Платины</a>
+    <a href="#lib" data-tab="steam">Steam</a>
+    <a href="#lib" data-tab="psn">PlayStation</a>
+  </nav>
+  <div class="live" id="live"><i></i><span>загрузка</span></div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow">коллекция / 100%</p>
+      <h1>Синдром <span class="plat-text">платины</span></h1>
+      <p class="lede">Две библиотеки, один счётчик. Всё, что не доведено до 100%, — долг.
+        Всё, что доведено, — здесь.</p>
+      <div class="ids">
+        <a href="https://steamcommunity.com/id/Demorix777/" target="_blank" rel="noopener" id="steamLink">
+          <span class="dot"></span><span id="steamName">Steam</span>
+        </a>
+        <a href="https://psnprofiles.com/Demor13777" target="_blank" rel="noopener" id="psnLink">
+          <span class="dot ps"></span><span id="psnName">PSN</span>
+        </a>
+      </div>
+    </div>
+    <div class="hero-trophy">
+      <div class="halo"></div>
+      <img src="assets/platinum.png" alt="Платиновый трофей" id="heroTrophy">
+      <p class="trophy-cap">трофей за <b id="platCount">—</b> выбитых игр</p>
+    </div>
+  </section>
+
+  <section class="stats" id="stats">
+    <div class="stat"><b data-num id="stHours">—</b><span>часов в Steam</span></div>
+    <div class="stat"><b data-num id="stGames">—</b><span>игр в библиотеках</span></div>
+    <div class="stat accent"><b data-num id="stPlat">—</b><span>платин</span></div>
+    <div class="stat"><b data-num id="stAch">—</b><span>ачивок и трофеев</span></div>
+  </section>
+
+  <section class="now" id="now">
+    <div class="now-head">
+      <h2>Сейчас играю</h2>
+      <span class="now-sub">последние две недели в Steam</span>
+    </div>
+    <div class="now-row" id="nowRow"></div>
+  </section>
+
+  <section class="lib" id="lib">
+    <div class="lib-head">
+      <h2>Библиотека</h2>
+      <div class="counter"><b id="shown">—</b> <span>игр</span></div>
+    </div>
+
+    <div class="tools">
+      <div class="tabs" role="tablist">
+        <button class="tab is-on" data-tab="all" role="tab">Всё <i>—</i></button>
+        <button class="tab" data-tab="platinum" role="tab">Платины <i>—</i></button>
+        <button class="tab" data-tab="steam" role="tab">Steam <i>—</i></button>
+        <button class="tab" data-tab="psn" role="tab">PlayStation <i>—</i></button>
+      </div>
+      <div class="tools-right">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+          <input id="q" type="search" placeholder="поиск по названию" autocomplete="off">
+        </label>
+        <select id="sort" aria-label="Сортировка">
+          <option value="hours">по времени</option>
+          <option value="pct">по прогрессу</option>
+          <option value="name">по названию</option>
+          <option value="recent">по свежести</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>ничего не нашлось</p>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-left">
+    <span>DEMORIX // GRIND</span>
+    <span class="sep">·</span>
+    <span id="updated">данные обновляются раз в сутки</span>
+  </div>
+  <div class="foot-right">
+    <a href="https://steamcommunity.com/id/Demorix777/" target="_blank" rel="noopener">Steam</a>
+    <a href="https://psnprofiles.com/Demor13777" target="_blank" rel="noopener">PSNProfiles</a>
+    <span class="eggmark" id="eggMark" title="">№ 100%</span>
+  </div>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<div class="whisper" id="whisper" hidden>
+  <p>этой платины нет в списке.<br>но она была.</p>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
