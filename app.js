@@ -158,7 +158,7 @@
   /* ─────────────── карточки ─────────────── */
 
   function card(g) {
-    const b = el('button', 'card' + (g.plat ? ' is-plat' : ''));
+    const b = el('button', 'card' + (g.plat ? ' is-plat' : '') + (g.dead ? ' is-dead' : ''));
     b.type = 'button';
     b.dataset.id = g.id;
 
@@ -181,6 +181,7 @@
       cover.append(img);
     }
     cover.append(el('span', 'badge' + (g.src === 'psn' ? ' ps' : ''), g.src === 'steam' ? 'Steam' : psPlat(g)));
+    if (g.dead) cover.append(el('span', 'badge dead', '100% недостижимо'));
     if (g.plat) {
       const t = el('img', 'trophy-mini');
       t.src = 'assets/platinum.png';
@@ -214,6 +215,7 @@
   /* ─────────────── фильтры и рендер ─────────────── */
 
   function matches(g) {
+    if (state.tab === 'grave') return !!g.dead;
     if (state.tab === 'steam' && g.src !== 'steam') return false;
     if (state.tab === 'psn' && g.src !== 'psn') return false;
     if (state.tab === 'platinum' && !g.plat) return false;
@@ -246,12 +248,26 @@
     $('#empty').hidden = list.length > 0;
   }
 
+  function honest() {
+    let earned = 0, total = 0, dead = 0;
+    state.games.forEach(g => {
+      if (g.dead) { dead++; return; }
+      if (g.pct == null || !g.total) return;
+      earned += g.earned || 0;
+      total += g.total || 0;
+    });
+    return { pct: total ? Math.round(earned * 1000 / total) / 10 : null, earned, total, dead };
+  }
+
   function renderNote() {
     const n = $('#libNote');
+    const h = honest();
     const notes = {
       psn: 'PSN отдаёт только игры, у которых в аккаунте есть набор трофеев — то есть те, что хотя бы раз запускались. Игры из библиотеки, которые ни разу не открывались, и трофеи, не синхронизированные с консоли, сюда не попадут: запусти игру на PS5 и синхронизируй трофеи.',
-      platinum: 'Платина = все ачивки в Steam или платиновый трофей в PSN. Список обновляется автоматически.',
-      steam: 'Данные из Steam Web API: часы, ачивки, последние две недели. Обновляются раз в сутки.'
+      platinum: 'Платина = все ачивки в Steam или платиновый трофей в PSN. '
+        + (h.dead ? `Без ${h.dead} игр с мёртвыми серверами честный прогресс: ${h.pct}% (${fmt(h.earned)} / ${fmt(h.total)}).` : ''),
+      steam: 'Данные из Steam Web API: часы, ачивки, последние две недели. Обновляются раз в сутки.',
+      grave: 'Игры, где 100% уже не выбить: сервера отключили или онлайн-ачивки стали недоступны. Они помечены и не портят честный процент прогресса.'
     };
     const t = notes[state.tab];
     n.hidden = !t;
@@ -264,7 +280,8 @@
       all: g.length,
       platinum: g.filter(x => x.plat).length,
       steam: g.filter(x => x.src === 'steam').length,
-      psn: g.filter(x => x.src === 'psn').length
+      psn: g.filter(x => x.src === 'psn').length,
+      grave: g.filter(x => x.dead).length
     };
     document.querySelectorAll('.tab').forEach(t => {
       t.classList.toggle('is-on', t.dataset.tab === state.tab);
@@ -314,6 +331,21 @@
     const body = el('div', 'modal-body');
     body.append(el('h3', null, g.name));
     body.append(el('p', 'modal-src', g.src === 'steam' ? 'Steam · PC' : 'PlayStation · ' + ((g.raw.platforms || []).join(' / ') || 'PSN')));
+
+    if (g.dead) {
+      const box = el('p', 'dead-note');
+      box.append(el('b', null, '100% недостижимо'));
+      const when = g.dead.date ? ' (' + g.dead.date.split('-').reverse().join('.') + ')' : '';
+      box.append(document.createTextNode(' — ' + (g.dead.reason || 'сервера отключены') + when));
+      if (g.dead.proof) {
+        const a = el('a', null, ' источник');
+        a.href = g.dead.proof;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        box.append(a);
+      }
+      body.append(box);
+    }
 
     const rows = el('div', 'modal-rows');
     if (g.src === 'steam') {
@@ -378,10 +410,12 @@
   async function boot() {
     const results = await Promise.allSettled([
       getJSON('data/steam.json'),
-      getJSON('data/psn.json')
+      getJSON('data/psn.json'),
+      getJSON('data/dead.json')
     ]);
     if (results[0].status === 'fulfilled') state.steam = results[0].value;
     if (results[1].status === 'fulfilled') state.psn = results[1].value;
+    if (results[2].status === 'fulfilled') state.dead = results[2].value;
 
     if (!state.steam && !state.psn) {
       $('#grid').append(el('p', 'empty', 'данные не загрузились — открой сайт по http, а не двойным кликом по файлу'));
@@ -391,7 +425,17 @@
     state.games = [
       ...(state.steam ? fromSteam(state.steam) : []),
       ...(state.psn ? fromPsn(state.psn) : [])
-    ].sort(sorters.hours);
+    ];
+
+    // отмечаем игры с отключёнными серверами (data/dead.json)
+    const deadMap = new Map(
+      ((state.dead && state.dead.items) || []).map(d => [d.src + ':' + String(d.id), d])
+    );
+    state.games.forEach(g => {
+      const key = g.src + ':' + String(g.src === 'steam' ? g.raw.appid : g.raw.id);
+      g.dead = deadMap.get(key) || null;
+    });
+    state.games.sort(sorters.hours);
 
     renderStats();
     renderNow();

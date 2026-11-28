@@ -239,6 +239,11 @@ select option{background:#12131a}
   backdrop-filter:blur(4px);
 }
 .badge.ps{border-color:rgba(47,123,255,.45); color:#9dc0ff}
+.badge.dead{top:31px; border-color:rgba(255,96,96,.42); color:#ff9c9c; background:rgba(26,8,10,.82)}
+.card.is-dead{border-color:rgba(255,96,96,.18)}
+.card.is-dead .cover img:not(.trophy-mini){filter:grayscale(.72) brightness(.72) contrast(1.02)}
+.card.is-dead .bar i{background:linear-gradient(90deg,#7a4b4b,#b07878)}
+.card.is-dead:hover .cover > img:not(.trophy-mini){filter:grayscale(.45) brightness(.85)}
 .trophy-mini{
   position:absolute; top:-2px; right:2px; z-index:3; width:52px; height:52px; object-fit:contain;
   filter:drop-shadow(0 4px 12px rgba(0,0,0,.8)) drop-shadow(0 0 14px rgba(150,190,255,.5));
@@ -273,6 +278,12 @@ select option{background:#12131a}
   border-left:1px solid rgba(120,169,255,.35); padding-left:12px;
 }
 .lib-note b{color:var(--dim); font-weight:500}
+.dead-note{
+  margin:16px 0 0; padding:12px 14px; border-radius:10px; font-size:12.5px; line-height:1.65;
+  border:1px solid rgba(255,96,96,.28); background:rgba(255,96,96,.06); color:#dcc5c5;
+}
+.dead-note b{color:#ff9c9c; font-weight:600}
+.dead-note a{color:#ffb3b3; text-decoration:none; border-bottom:1px dotted rgba(255,179,179,.5)}
 
 /* ───────────── modal ───────────── */
 .modal{
