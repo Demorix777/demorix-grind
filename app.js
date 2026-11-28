@@ -203,7 +203,7 @@
 
     const meta = el('div', 'meta');
     const left = el('span');
-    if (g.ghost) left.textContent = 'нет в профиле';
+    if (g.ghost) left.textContent = g.dead.hidden ? 'скрыта в PSN' : 'нет в профиле';
     else if (g.src === 'steam') left.textContent = hoursTxt(g.hours);
     else left.textContent = (g.raw.platforms || []).join(' · ') || 'PSN';
     const right = el('span', 'pc', g.pct == null ? '—' : Math.round(g.pct) + '%');
@@ -352,6 +352,10 @@
       box.append(el('b', null, '100% недостижимо'));
       const when = g.dead.date ? ' (' + g.dead.date.split('-').reverse().join('.') + ')' : '';
       box.append(document.createTextNode(' — ' + (g.dead.reason || 'сервера отключены') + when));
+      if (g.dead.hidden) {
+        box.append(el('br'));
+        box.append(document.createTextNode('Игра скрыта в настройках приватности PSN («Скрыть игры от других игроков»), поэтому её нет в списках psnprofiles. Снимешь галку — вернётся вместе с трофеями.'));
+      }
       if (g.dead.proof) {
         const a = el('a', null, ' источник');
         a.href = g.dead.proof;
