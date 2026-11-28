@@ -193,15 +193,18 @@
     const body = el('div', 'body');
     body.append(el('div', 'name', g.name));
 
-    const bar = el('div', 'bar' + (g.plat ? ' full' : ''));
-    const fill = el('i');
-    fill.style.width = Math.max(0, Math.min(100, g.pct || 0)) + '%';
-    bar.append(fill);
-    body.append(bar);
+    if (!g.ghost) {
+      const bar = el('div', 'bar' + (g.plat ? ' full' : ''));
+      const fill = el('i');
+      fill.style.width = Math.max(0, Math.min(100, g.pct || 0)) + '%';
+      bar.append(fill);
+      body.append(bar);
+    }
 
     const meta = el('div', 'meta');
     const left = el('span');
-    if (g.src === 'steam') left.textContent = hoursTxt(g.hours);
+    if (g.ghost) left.textContent = 'нет в профиле';
+    else if (g.src === 'steam') left.textContent = hoursTxt(g.hours);
     else left.textContent = (g.raw.platforms || []).join(' · ') || 'PSN';
     const right = el('span', 'pc', g.pct == null ? '—' : Math.round(g.pct) + '%');
     meta.append(left, right);
@@ -227,7 +230,7 @@
   }
 
   const sorters = {
-    hours: (a, b) => (b.hours || 0) - (a.hours || 0) || (b.pct || 0) - (a.pct || 0),
+    hours: (a, b) => (b.hours || 0) - (a.hours || 0) || a.ord - b.ord,
     pct: (a, b) => (b.pct == null ? -1 : b.pct) - (a.pct == null ? -1 : a.pct) || (b.hours || 0) - (a.hours || 0),
     name: (a, b) => a.name.localeCompare(b.name, 'ru'),
     recent: (a, b) => (b.last || 0) - (a.last || 0) || a.ord - b.ord
@@ -242,10 +245,16 @@
       if (i > 0) list.unshift(list.splice(i, 1)[0]);
     }
     list.forEach(g => frag.append(card(g)));
+    if (state.tab === 'grave') {
+      const ghosts = (state.ghosts || []).filter(g => !state.q || g.name.toLowerCase().includes(state.q));
+      ghosts.forEach(g => frag.append(card(g)));
+      $('#shown').textContent = fmt(list.length + ghosts.length);
+    } else {
+      $('#shown').textContent = fmt(list.length);
+    }
     grid.textContent = '';
     grid.append(frag);
-    $('#shown').textContent = fmt(list.length);
-    $('#empty').hidden = list.length > 0;
+    $('#empty').hidden = (list.length + (state.tab === 'grave' ? (state.ghosts || []).length : 0)) > 0;
   }
 
   function honest() {
@@ -287,7 +296,7 @@
       platinum: g.filter(x => x.plat).length,
       steam: g.filter(x => x.src === 'steam').length,
       psn: g.filter(x => x.src === 'psn').length,
-      grave: g.filter(x => x.dead).length
+      grave: g.filter(x => x.dead).length + ((state.ghosts || []).length)
     };
     document.querySelectorAll('.tab').forEach(t => {
       t.classList.toggle('is-on', t.dataset.tab === state.tab);
@@ -354,7 +363,9 @@
     }
 
     const rows = el('div', 'modal-rows');
-    if (g.src === 'steam') {
+    if (g.ghost) {
+      body.append(rows);
+    } else if (g.src === 'steam') {
       rows.append(row('время в игре', hoursTxt(g.hours)));
       rows.append(row('ачивки', g.total ? g.earned + ' / ' + g.total : 'нет'));
       rows.append(row('прогресс', pctTxt(g.pct)));
@@ -442,6 +453,18 @@
       g.dead = deadMap.get(key) || null;
     });
     state.games.sort(sorters.hours);
+
+    // помеченные мёртвыми, но отсутствующие в текущих списках (игру убрали из
+    // профиля / она не синкается) — показываем их карточками без статистики
+    state.ghosts = ((state.dead && state.dead.items) || [])
+      .filter(d => !state.games.some(g =>
+        g.src === d.src && String(g.src === 'steam' ? g.raw.appid : g.raw.id) === String(d.id)))
+      .map(d => ({
+        id: 'ghost-' + d.src + '-' + d.id, src: d.src, name: d.name,
+        img: '', img2: '', hero: '', icon: '', hours: null, pct: null,
+        earned: 0, total: 0, plat: false, recent: false, last: 0, ord: -1,
+        url: '', dead: d, ghost: true, raw: { platforms: [] }
+      }));
 
     renderStats();
     renderNow();

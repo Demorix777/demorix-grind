@@ -318,13 +318,10 @@ def _text(fragment: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", fragment)).strip()
 
 
-def build_psn() -> dict:
-    print("psn: psnprofiles…", flush=True)
-    page = get_curl(f"https://psnprofiles.com/{PSN_ID}").decode("utf-8", "replace")
-
+def parse_psn_games(page: str) -> list[dict]:
     rows_start = page.find('id="gamesTable"')
     if rows_start < 0:
-        raise RuntimeError("PSN: таблицы игр нет на странице (Cloudflare/капча?)")
+        return []
     table = page[rows_start : page.find("</table>", rows_start)]
 
     games: list[dict] = []
@@ -375,8 +372,32 @@ def build_psn() -> dict:
             }
         )
 
+    return games
+
+
+def build_psn() -> dict:
+    print("psn: psnprofiles…", flush=True)
+    page = get_curl(f"https://psnprofiles.com/{PSN_ID}").decode("utf-8", "replace")
+    games = parse_psn_games(page)
     if not games:
-        raise RuntimeError("PSN: ни одной игры не распарсил — вёрстка поменялась?")
+        raise RuntimeError("PSN: ни одной игры не распарсил — вёрстка поменялась (или Cloudflare)?")
+
+    # psnprofiles отдаёт 100 игр на страницу и хвост прячет за «Show N more games»,
+    # дальше — ?page=N. Без этого библиотека молча обрезается на сотне.
+    seen = {g["id"] for g in games}
+    for n in range(2, 9):
+        try:
+            more = get_curl(f"https://psnprofiles.com/{PSN_ID}?page={n}").decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            print(f"  psn: страница {n} не открылась ({e})", flush=True)
+            break
+        fresh = [g for g in parse_psn_games(more) if g["id"] not in seen]
+        if not fresh:
+            break
+        games.extend(fresh)
+        seen.update(g["id"] for g in fresh)
+        print(f"  psn: страница {n} +{len(fresh)}", flush=True)
+    print(f"  psn: игр всего {len(games)}", flush=True)
 
     bar_m = re.search(r'id="user-bar".*?</ul>', page, re.S)
     bar = bar_m.group(0) if bar_m else page[:80000]
