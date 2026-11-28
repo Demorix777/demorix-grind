@@ -39,8 +39,9 @@
       src: 'steam',
       name: g.name,
       img: g.img,
-      img2: g.fallback_img,
+      img2: g.fallback_img || '',
       icon: g.icon,
+      hero: g.hero || '',
       hours: g.hours,
       pct: g.pct,
       earned: g.ach ? g.ach.unlocked : null,
@@ -60,7 +61,7 @@
       src: 'psn',
       name: g.name,
       img: g.img,
-      img2: '',
+      img2: g.fallback_img || '',
       icon: g.img,
       hours: null,
       pct: g.pct,
@@ -163,18 +164,20 @@
 
     const cover = el('div', 'cover');
     cover.append(el('span', 'ph', (g.name || '?').trim().charAt(0).toUpperCase()));
-    if (g.img) {
+    const srcs = [g.img, g.img2].filter(Boolean);
+    if (srcs.length) {
       const img = el('img');
-      img.src = g.img;
+      let step = 0;
+      img.src = srcs[step];
       img.alt = '';
       img.loading = 'lazy';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.addEventListener('load', () => img.classList.add('ok'), { once: true });
       img.addEventListener('error', () => {
-        if (g.img2 && img.src !== g.img2) { img.src = g.img2; return; }
-        img.remove();
-      }, { once: false });
+        if (++step < srcs.length) { img.classList.remove('ok'); img.src = srcs[step]; }
+        else img.remove();
+      });
       cover.append(img);
     }
     cover.append(el('span', 'badge' + (g.src === 'psn' ? ' ps' : ''), g.src === 'steam' ? 'Steam' : psPlat(g)));
@@ -243,6 +246,18 @@
     $('#empty').hidden = list.length > 0;
   }
 
+  function renderNote() {
+    const n = $('#libNote');
+    const notes = {
+      psn: 'PSN отдаёт только игры, у которых в аккаунте есть набор трофеев — то есть те, что хотя бы раз запускались. Игры из библиотеки, которые ни разу не открывались, и трофеи, не синхронизированные с консоли, сюда не попадут: запусти игру на PS5 и синхронизируй трофеи.',
+      platinum: 'Платина = все ачивки в Steam или платиновый трофей в PSN. Список обновляется автоматически.',
+      steam: 'Данные из Steam Web API: часы, ачивки, последние две недели. Обновляются раз в сутки.'
+    };
+    const t = notes[state.tab];
+    n.hidden = !t;
+    n.textContent = t || '';
+  }
+
   function renderTabs() {
     const g = state.games;
     const counts = {
@@ -257,6 +272,7 @@
       if (i) i.textContent = fmt(counts[t.dataset.tab] ?? 0);
     });
     document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('is-on', a.dataset.tab === state.tab));
+    renderNote();
   }
 
   /* ─────────────── модалка ─────────────── */
@@ -274,9 +290,13 @@
     const cover = el('div', 'modal-cover');
     if (g.img) {
       const img = el('img');
-      img.src = g.img;
+      img.src = (g.src === 'steam' && g.hero) ? g.hero : g.img;
       img.alt = '';
       img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => {
+        if (img.src !== g.img) { img.src = g.img; return; }
+        if (g.img2) img.src = g.img2;
+      });
       cover.append(img);
     }
     if (g.plat) {

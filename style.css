@@ -268,6 +268,11 @@ select option{background:#12131a}
   background:linear-gradient(135deg, rgba(255,255,255,.10), transparent 30%, transparent 70%, rgba(120,169,255,.10));
 }
 .empty{text-align:center; color:var(--dim2); padding:60px 0; font-family:"JetBrains Mono", monospace; font-size:12px; letter-spacing:.1em}
+.lib-note{
+  margin:-8px 0 20px; max-width:78ch; font-size:12.5px; line-height:1.65; color:var(--dim2);
+  border-left:1px solid rgba(120,169,255,.35); padding-left:12px;
+}
+.lib-note b{color:var(--dim); font-weight:500}
 
 /* ───────────── modal ───────────── */
 .modal{

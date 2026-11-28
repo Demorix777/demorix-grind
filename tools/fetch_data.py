@@ -39,6 +39,15 @@ UA_BROWSER = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
+# Обложки Steam: у новых игр нет capsule/header (404), зато есть library_hero.
+# Порядок = от самой подходящей под 16:9 к запасной.
+IMG_CHAIN = (
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/capsule_616x353.jpg",
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/header.jpg",
+    "https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/library_hero.jpg",
+)
+HERO_URL = "https://cdn.cloudflare.steamstatic.com/steam/apps/{id}/library_hero.jpg"
+
 now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
@@ -109,6 +118,27 @@ def get_curl(url: str, ua: str = UA_BROWSER, timeout: int = 40) -> bytes:
 
 
 # ─────────────────────────────── Steam ────────────────────────────────
+
+
+def head_ok(url: str, cache: dict) -> bool:
+    if url in cache:
+        return cache[url]
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA_STEAM})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            cache[url] = r.status == 200
+    except Exception:
+        cache[url] = False
+    return cache[url]
+
+
+def resolve_steam_image(gd: dict, cache: dict) -> dict:
+    ok = [u.format(id=gd["appid"]) for u in IMG_CHAIN if head_ok(u.format(id=gd["appid"]), cache)]
+    gd["img"] = ok[0] if ok else ""
+    gd["fallback_img"] = ok[1] if len(ok) > 1 else ""
+    hero = HERO_URL.format(id=gd["appid"])
+    gd["hero"] = hero if head_ok(hero, cache) else ""
+    return gd
 
 
 def steam_summary() -> dict:
@@ -205,8 +235,9 @@ def build_steam() -> dict:
                 "icon": f"https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/{appid}/{g.get('img_icon_url', '')}.jpg"
                 if g.get("img_icon_url")
                 else "",
-                "img": f"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/header.jpg",
-                "fallback_img": f"https://cdn.cloudflare.steamstatic.com/steam/apps/{appid}/capsule_616x353.jpg",
+                "img": "",
+                "fallback_img": "",
+                "hero": "",
                 "store": f"https://store.steampowered.com/app/{appid}/",
             }
         )
@@ -226,6 +257,17 @@ def build_steam() -> dict:
             done += 1
             if done % 25 == 0:
                 print(f"  ачивки {done}/{len(games)}", flush=True)
+
+    print("steam: обложки…", flush=True)
+    img_cache: dict = {}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda gd: resolve_steam_image(gd, img_cache), games))
+    noimg = [g["name"] for g in games if not g["img"]]
+    print(
+        f"  без обложки: {len(noimg)}"
+        + (" → " + ", ".join(noimg[:6]) if noimg else ""),
+        flush=True,
+    )
 
     total_ach = unlocked_ach = platinums = 0
     for gd in games:
@@ -315,7 +357,10 @@ def build_psn() -> dict:
             {
                 "id": href.split("/trophies/")[-1].split("/")[0].split("-")[0],
                 "name": name,
-                "img": img_m.group(1) if img_m else "",
+                # /s/ = 100x100, /m/ = 200x200, /l/ = 320x320 — берём самое крупное,
+                # что отдаёт psnprofiles, иначе обложки мылят на карточках
+                "img": (img_m.group(1).replace("/game/s/", "/game/l/") if img_m else ""),
+                "fallback_img": (img_m.group(1).replace("/game/s/", "/game/m/") if img_m else ""),
                 "platforms": platforms,
                 "earned": earned,
                 "total": total,
