@@ -232,6 +232,10 @@
     const grid = $('#grid');
     const frag = document.createDocumentFragment();
     let list = state.games.filter(matches).sort(sorters[state.sort] || sorters.hours);
+    if (state.egg) {
+      const i = list.findIndex(x => x.id === 'egg');
+      if (i > 0) list.unshift(list.splice(i, 1)[0]);
+    }
     list.forEach(g => frag.append(card(g)));
     grid.textContent = '';
     grid.append(frag);
