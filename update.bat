@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 rem Обновление данных с этого ПК: Steam + PSN, затем коммит и пуш в GitHub.
 rem Ключ Steam читается из .secrets\steam_key.txt (папка в .gitignore).
 rem Локальный запуск нужен именно для PSN: psnprofiles блокирует IP GitHub Actions.

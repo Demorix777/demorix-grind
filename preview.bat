@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 rem Предпросмотр сайта: http://localhost:8765/
 setlocal
 cd /d "%~dp0"
