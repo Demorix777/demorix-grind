@@ -73,7 +73,16 @@ def get_json(url: str, **kw):
 
 def get_curl(url: str, ua: str = UA_BROWSER, timeout: int = 40) -> bytes:
     """psnprofiles стоит за Cloudflare: python-urllib отдаёт 403 по отпечатку TLS,
-    а curl с тем же UA проходит. Поэтому HTML тянем curl-ом, если он есть."""
+    а curl с тем же UA проходит. Поэтому HTML тянем curl-ом, если он есть.
+
+    Опционально PSN_PROXY (шаблон с {url}) — свой прокси, если psnprofiles начнёт
+    резать IP GitHub Actions совсем.
+    """
+    proxy = os.environ.get("PSN_PROXY", "").strip()
+    if proxy:
+        from urllib.parse import quote
+
+        url = proxy.replace("{url}", quote(url, safe=""))
     if not shutil.which("curl"):
         return get(url, ua=ua, timeout=timeout)
     out = subprocess.run(
