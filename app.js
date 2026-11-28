@@ -318,9 +318,10 @@
   function openModal(g) {
     const m = $('#modal'), c = $('#modalCard');
     c.textContent = '';
+    c.classList.toggle('ghost', !!g.ghost);
 
     const cover = el('div', 'modal-cover');
-    if (g.img) {
+    if (!g.ghost && g.img) {
       const img = el('img');
       img.src = (g.src === 'steam' && g.hero) ? g.hero : g.img;
       img.alt = '';
@@ -331,7 +332,7 @@
       });
       cover.append(img);
     }
-    if (g.plat) {
+    if (g.plat && !g.ghost) {
       const t = el('img', 'trophy-mini');
       t.src = 'assets/platinum.png';
       t.alt = 'платина';
@@ -340,7 +341,11 @@
     const close = el('button', 'close', '✕');
     close.type = 'button';
     close.setAttribute('aria-label', 'закрыть');
-    cover.append(close);
+    if (g.ghost) {
+      c.append(close);
+    } else {
+      cover.append(close);
+    }
     close.addEventListener('click', closeModal);
 
     const body = el('div', 'modal-body');
@@ -368,7 +373,7 @@
 
     const rows = el('div', 'modal-rows');
     if (g.ghost) {
-      body.append(rows);
+      /* статистики нет: карточка призрака живёт только на причине */
     } else if (g.src === 'steam') {
       rows.append(row('время в игре', hoursTxt(g.hours)));
       rows.append(row('ачивки', g.total ? g.earned + ' / ' + g.total : 'нет'));
@@ -394,7 +399,8 @@
     }
     body.append(acts);
 
-    c.append(cover, body);
+    if (g.ghost) c.append(body);
+    else c.append(cover, body);
     m.hidden = false;
     document.body.style.overflow = 'hidden';
   }
